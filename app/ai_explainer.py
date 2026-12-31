@@ -20,13 +20,13 @@ Data:
 async def explain_failure(url: str, status: int | None, error: str | None,
                           ms: int | None, tls) -> str | None:
     if not settings.gemini_api_key:
+        logger.warning("GEMINI_API_KEY is not set; skipping AI explanation")
         return None
     try:
         import google.generativeai as genai
         genai.configure(api_key=settings.gemini_api_key)
-        model = genai.GenerativeModel("gemini-2.5-flash")
+        model = genai.GenerativeModel("gemini-3.5-flash-lite")
         prompt = PROMPT.format(url=url, status=status, error=error, ms=ms, tls=tls)
-        # run blocking SDK in thread
         resp = await asyncio.to_thread(model.generate_content, prompt)
         text = (resp.text or "").strip()
         return text[:1000] if text else None

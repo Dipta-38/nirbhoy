@@ -26,8 +26,12 @@ class Site(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     user: Mapped["User"] = relationship(back_populates="sites")
-    checks: Mapped[list["Check"]] = relationship(back_populates="site")
-    incidents: Mapped[list["Incident"]] = relationship(back_populates="site")
+    checks: Mapped[list["Check"]] = relationship(
+        back_populates="site", cascade="all, delete-orphan"
+    )
+    incidents: Mapped[list["Incident"]] = relationship(
+        back_populates="site", cascade="all, delete-orphan"
+    )
 
 class Check(Base):
     __tablename__ = "checks"

@@ -23,6 +23,10 @@ def _auth(key: str | None):
         raise HTTPException(403, "Forbidden")
 
 
+def _norm(u: str) -> str:
+    return u.rstrip("/")
+
+
 @router.post("/run-checks")
 async def run_checks(x_internal_key: str | None = Header(None)):
     _auth(x_internal_key)
@@ -33,69 +37,76 @@ async def run_checks(x_internal_key: str | None = Header(None)):
             return {"checked": 0}
         urls = [s.url for s in sites]
         results = await check_many(urls)
-        by_url = {r["url"]: r for r in results}
+        by_url = {_norm(r["url"]): r for r in results}
 
+        checked = 0
         for site in sites:
-            r = by_url.get(site.url)
-            if not r:
-                continue
-            score, grade = compute_health(r)
-            tls_days_left = r["tls_days_left"]
-            if not isinstance(tls_days_left, int):
-                tls_days_left = None
-            chk = Check(
-                site_id=site.id, up=r["up"], status_code=r["status"],
-                response_ms=r["ms"], tls_days_left=tls_days_left,
-                error=r["error"], health_grade=grade, health_score=score,
-            )
-            db.add(chk)
-
-            prev = site.last_state
-            new = r["state"]
-            user = db.get(User, site.user_id)
-            chat = user.telegram_chat_id if user else None
-
-            # state transitions
-            if prev != "down" and new == "down":
-                inc = Incident(site_id=site.id,
-                               reason=f"{r['status']} {r['error'] or ''}".strip())
-                db.add(inc)
-                db.flush()
-                ai_text = await explain_failure(
-                    site.url, r["status"], r["error"], r["ms"], r["tls_days_left"]
+            try:
+                r = by_url.get(_norm(site.url))
+                if not r:
+                    logger.warning("No check result for site %s (%s)", site.id, site.url)
+                    continue
+                score, grade = compute_health(r)
+                tls_days_left = r["tls_days_left"]
+                if not isinstance(tls_days_left, int):
+                    tls_days_left = None
+                chk = Check(
+                    site_id=site.id, up=r["up"], status_code=r["status"],
+                    response_ms=r["ms"], tls_days_left=tls_days_left,
+                    error=r["error"], health_grade=grade, health_score=score,
                 )
-                inc.ai_explanation = ai_text
-                try:
-                    await alert_down(site.name, site.url, r["status"],
-                                     r["error"], ai_text, site.id, chat)
-                except Exception:
-                    logger.exception("Failed to send down alert for site %s", site.id)
-            elif prev == "down" and new != "down":
-                inc = (db.query(Incident)
-                       .filter(Incident.site_id == site.id,
-                               Incident.ended_at == None)
-                       .order_by(Incident.started_at.desc()).first())
-                if inc:
-                    inc.ended_at = datetime.utcnow()
-                    mins = int((inc.ended_at - inc.started_at).total_seconds() / 60)
+                db.add(chk)
+
+                prev = site.last_state
+                new = r["state"]
+                user = db.get(User, site.user_id)
+                chat = user.telegram_chat_id if user else None
+
+                if prev != "down" and new == "down":
+                    inc = Incident(site_id=site.id,
+                                   reason=f"{r['status']} {r['error'] or ''}".strip())
+                    db.add(inc)
+                    db.flush()
+                    ai_text = await explain_failure(
+                        site.url, r["status"], r["error"], r["ms"], r["tls_days_left"]
+                    )
+                    inc.ai_explanation = ai_text
                     try:
-                        await alert_recovery(site.name, site.url, max(mins, 0), chat)
+                        await alert_down(site.name, site.url, r["status"],
+                                         r["error"], ai_text, site.id, chat)
                     except Exception:
-                        logger.exception("Failed to send recovery alert for site %s", site.id)
+                        logger.exception("Failed to send down alert for site %s", site.id)
+                elif prev == "down" and new != "down":
+                    inc = (db.query(Incident)
+                           .filter(Incident.site_id == site.id,
+                                   Incident.ended_at == None)
+                           .order_by(Incident.started_at.desc()).first())
+                    if inc:
+                        inc.ended_at = datetime.utcnow()
+                        mins = int((inc.ended_at - inc.started_at).total_seconds() / 60)
+                        try:
+                            await alert_recovery(site.name, site.url, max(mins, 0), chat)
+                        except Exception:
+                            logger.exception("Failed to send recovery alert for site %s", site.id)
 
-            # SSL expiry warning
-            if isinstance(r["tls_days_left"], int) and 0 < r["tls_days_left"] <= 7:
-                try:
-                    await alert_ssl_expiry(site.name, site.url, r["tls_days_left"], chat)
-                except Exception:
-                    logger.exception("Failed to send SSL alert for site %s", site.id)
+                if isinstance(r["tls_days_left"], int) and 0 < r["tls_days_left"] <= 7:
+                    try:
+                        await alert_ssl_expiry(site.name, site.url, r["tls_days_left"], chat)
+                    except Exception:
+                        logger.exception("Failed to send SSL alert for site %s", site.id)
 
-            site.last_state = new
+                site.last_state = new
+                checked += 1
+            except Exception:
+                logger.exception("Error processing site %s (%s)", site.id, site.url)
+                db.rollback()
+                continue
 
         db.commit()
-        return {"checked": len(sites)}
+        return {"checked": checked}
     finally:
         db.close()
+
 
 @router.get("/telegram-status")
 def telegram_status():
