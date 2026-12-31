@@ -75,21 +75,21 @@ export default function Settings() {
     } finally {
       setTesting(false);
     }
+  }
 
-    async function connectTelegram() {
-      setConnecting(true);
-      setError("");
-      setMessage("");
-      try {
-        const result = await api.telegramConnectLink();
-        setConnectUrl(result.url);
-        window.open(result.url, "_blank", "noopener,noreferrer");
-        setMessage("Telegram opened. Complete the connection by pressing Start.");
-      } catch (e) {
-        setError(e.message);
-      } finally {
-        setConnecting(false);
-      }
+  async function connectTelegram() {
+    setConnecting(true);
+    setError("");
+    setMessage("");
+    try {
+      const result = await api.telegramConnectLink();
+      setConnectUrl(result.url);
+      window.open(result.url, "_blank", "noopener,noreferrer");
+      setMessage("Telegram opened. Complete the connection by pressing Start.");
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setConnecting(false);
     }
   }
 
