@@ -23,10 +23,10 @@ export default function Landing() {
           ) : (
             <div className="flex items-center gap-2">
               <Button asChild variant="ghost" size="sm"><Link to="/login">Sign in</Link></Button>
-              <Button asChild size="sm" className="h-9 min-w-36 gap-2 px-6">
-                <Link to="/register">
-                  Get started
-                  <ArrowRight className="size-4" aria-hidden="true" />
+              <Button asChild size="sm" className="h-9 px-4">
+                <Link to="/register" className="inline-flex items-center gap-2 whitespace-nowrap">
+                  <span>Get started</span>
+                  <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
                 </Link>
               </Button>
             </div>
@@ -47,13 +47,13 @@ export default function Landing() {
               Monitor uptime, SSL health, and performance from one focused workspace—with smart alerts that help you respond faster.
             </p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-              <Button asChild size="lg" className="h-12 min-w-64 gap-2.5 px-8 font-semibold">
-                <Link to="/register">
-                  Start monitoring free
-                  <ArrowRight className="size-4" aria-hidden="true" />
+              <Button asChild size="lg" className="h-12 px-7 font-semibold">
+                <Link to="/register" className="inline-flex items-center gap-2.5 whitespace-nowrap">
+                  <span>Start monitoring free</span>
+                  <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
                 </Link>
               </Button>
-              <Button asChild size="lg" variant="outline" className="h-12 min-w-64 px-8 font-semibold">
+              <Button asChild size="lg" variant="outline" className="h-12 px-7 font-semibold">
                 <Link to="/login">Sign in to workspace</Link>
               </Button>
             </div>
