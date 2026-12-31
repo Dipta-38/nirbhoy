@@ -12,7 +12,7 @@ export default function Landing() {
     <div className="min-h-screen bg-background landing-glow">
       <nav className="relative z-10 border-b border-border/70 px-5 py-4">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <Link to="/" className="font-bold text-lg flex items-center gap-2.5">
+          <Link to="/" className="font-bold text-lg flex items-center gap-2.5" aria-label="Go to Nirbhoy home">
             <span className="brand-mark"><ShieldCheck /></span>Nirbhoy
           </Link>
           {token ? (
@@ -103,7 +103,7 @@ export default function Landing() {
       </main>
 
       <footer className="max-w-6xl mx-auto px-5 py-8 flex flex-col sm:flex-row gap-3 items-center justify-between text-sm text-muted-foreground">
-        <div className="flex items-center gap-2"><span className="brand-mark size-7"><ShieldCheck /></span><strong className="text-foreground">Nirbhoy</strong></div>
+        <Link to="/" className="flex items-center gap-2" aria-label="Go to Nirbhoy home"><span className="brand-mark size-7"><ShieldCheck /></span><strong className="text-foreground">Nirbhoy</strong></Link>
         <p>Reliable monitoring, built for teams that care.</p>
       </footer>
     </div>

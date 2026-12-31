@@ -21,7 +21,7 @@ export default function AppShell({ children }) {
       {/* Sidebar */}
       <aside className={`fixed inset-y-0 left-0 z-50 w-64 border-r bg-card transition-transform md:relative md:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="h-16 px-5 flex items-center justify-between border-b">
-          <Link to="/dashboard" className="flex items-center gap-2 font-bold text-lg">
+          <Link to="/" className="flex items-center gap-2 font-bold text-lg" aria-label="Go to Nirbhoy home">
             <span className="brand-mark size-8"><ShieldCheck /></span>Nirbhoy
           </Link>
           <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setMobileOpen(false)}><X /></Button>

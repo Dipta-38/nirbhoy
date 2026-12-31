@@ -33,7 +33,7 @@ export default function Login() {
   return (
     <div className="auth-page">
       <Link to="/" className="auth-back"><ArrowLeft className="size-4" /> Back to home</Link>
-      <div className="auth-brand"><span className="brand-mark"><ShieldCheck /></span><strong>Nirbhoy</strong></div>
+      <Link to="/" className="auth-brand" aria-label="Go to Nirbhoy home"><span className="brand-mark"><ShieldCheck /></span><strong>Nirbhoy</strong></Link>
       <Card className="auth-card">
         <CardHeader className="space-y-2">
           <div className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600">Welcome back</div>
