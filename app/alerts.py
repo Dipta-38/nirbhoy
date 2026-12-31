@@ -1,0 +1,47 @@
+import httpx
+from app.config import settings
+
+TELEGRAM_API = "https://api.telegram.org/bot{token}/{method}"
+
+async def send_telegram(text: str, chat_id: str | None = None,
+                        reply_markup: dict | None = None):
+    token = settings.telegram_bot_token
+    cid = chat_id or settings.telegram_chat_id
+    if not token or not cid:
+        return
+    payload = {"chat_id": cid, "text": text, "parse_mode": "HTML"}
+    if reply_markup:
+        payload["reply_markup"] = reply_markup
+    async with httpx.AsyncClient() as c:
+        await c.post(TELEGRAM_API.format(token=token, method="sendMessage"),
+                     json=payload, timeout=10)
+
+def down_markup(site_id: int) -> dict:
+    return {
+        "inline_keyboard": [[
+            {"text": "🔄 Recheck Now", "callback_data": f"recheck:{site_id}"},
+            {"text": "📋 Incident Report", "callback_data": f"report:{site_id}"},
+        ]]
+    }
+
+async def alert_down(site_name: str, url: str, status: int | None,
+                     error: str | None, ai_text: str | None,
+                     site_id: int, chat_id: str | None = None):
+    lines = [f"🔴 <b>DOWN</b>: {site_name}", f"URL: {url}"]
+    if status: lines.append(f"Status: {status}")
+    if error: lines.append(f"Error: {error}")
+    if ai_text:
+        lines.append(f"\n🤖 <b>AI Analysis:</b>\n{ai_text}")
+    await send_telegram("\n".join(lines), chat_id, down_markup(site_id))
+
+async def alert_recovery(site_name: str, url: str, downtime_min: int,
+                         chat_id: str | None = None):
+    text = (f"🟢 <b>RECOVERED</b>: {site_name}\n"
+            f"URL: {url}\nDowntime: ~{downtime_min} min")
+    await send_telegram(text, chat_id)
+
+async def alert_ssl_expiry(site_name: str, url: str, days: int,
+                           chat_id: str | None = None):
+    text = (f"⚠️ <b>SSL Expiry Warning</b>: {site_name}\n"
+            f"URL: {url}\nExpires in {days} days")
+    await send_telegram(text, chat_id)

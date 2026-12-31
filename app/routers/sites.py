@@ -1,0 +1,46 @@
+import secrets
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from app.database import get_db
+from app.models import Site, Check, User
+from app.schemas import SiteCreate, SiteOut, CheckOut
+from app.security import get_current_user
+from app.checker import is_safe_url
+
+router = APIRouter(prefix="/api/v1/sites", tags=["sites"])
+
+@router.post("", response_model=SiteOut)
+def create_site(body: SiteCreate, db: Session = Depends(get_db),
+                user: User = Depends(get_current_user)):
+    if not is_safe_url(str(body.url)):
+        raise HTTPException(400, "Unsafe URL")
+    slug = secrets.token_urlsafe(8)
+    s = Site(user_id=user.id, url=str(body.url), name=body.name,
+             slug=slug, check_interval=body.check_interval,
+             is_public=body.is_public)
+    db.add(s); db.commit(); db.refresh(s)
+    return s
+
+@router.get("", response_model=list[SiteOut])
+def list_sites(db: Session = Depends(get_db),
+               user: User = Depends(get_current_user)):
+    return db.query(Site).filter(Site.user_id == user.id).all()
+
+@router.get("/{site_id}/checks", response_model=list[CheckOut])
+def site_checks(site_id: int, limit: int = 50,
+                db: Session = Depends(get_db),
+                user: User = Depends(get_current_user)):
+    s = db.get(Site, site_id)
+    if not s or s.user_id != user.id:
+        raise HTTPException(404, "Site not found")
+    return (db.query(Check).filter(Check.site_id == site_id)
+            .order_by(Check.checked_at.desc()).limit(limit).all())
+
+@router.delete("/{site_id}")
+def delete_site(site_id: int, db: Session = Depends(get_db),
+                user: User = Depends(get_current_user)):
+    s = db.get(Site, site_id)
+    if not s or s.user_id != user.id:
+        raise HTTPException(404, "Site not found")
+    db.delete(s); db.commit()
+    return {"ok": True}
