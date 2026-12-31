@@ -1,0 +1,14 @@
+name: Run checks
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger checks
+        run: |
+          curl -X POST "${{ secrets.API_URL }}/internal/run-checks" \
+               -H "X-Internal-Key: ${{ secrets.INTERNAL_KEY }}"
