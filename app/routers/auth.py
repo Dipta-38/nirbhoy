@@ -4,7 +4,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import User
-from app.schemas import UserCreate, UserOut, Token, TelegramSettings
+from app.schemas import UserCreate, UserOut, Token
 from app.security import (
     hash_password,
     verify_password,
@@ -58,27 +58,17 @@ async def create_telegram_connect_link(current_user: User = Depends(get_current_
         username = data.get("result", {}).get("username", "")
         if not username:
             raise HTTPException(503, "Telegram bot username is unavailable")
+
     token = create_telegram_link_token(current_user.id)
     return {
         "url": f"https://t.me/{username}?start={token}",
         "expires_in_minutes": 15,
     }
 
-@router.put("/me/telegram", response_model=UserOut)
-def update_telegram_settings(body: TelegramSettings, db: Session = Depends(get_db),
-                            current_user: User = Depends(get_current_user)):
-    chat_id = body.telegram_chat_id.strip()
-    if not chat_id:
-        raise HTTPException(400, "Telegram chat ID is required")
-    current_user.telegram_chat_id = chat_id
-    db.commit()
-    db.refresh(current_user)
-    return current_user
-
 @router.post("/me/telegram/test")
 async def test_telegram(current_user: User = Depends(get_current_user)):
     if not current_user.telegram_chat_id:
-        raise HTTPException(400, "Save a Telegram chat ID before testing")
+        raise HTTPException(400, "Connect Telegram before testing")
     sent = await send_telegram(
         "✅ Nirbhoy Telegram alerts are connected.",
         current_user.telegram_chat_id,

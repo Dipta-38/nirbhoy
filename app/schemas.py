@@ -13,9 +13,6 @@ class UserOut(BaseModel):
     class Config:
         from_attributes = True
 
-class TelegramSettings(BaseModel):
-    telegram_chat_id: str
-
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"

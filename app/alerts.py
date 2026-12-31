@@ -7,7 +7,7 @@ TELEGRAM_API = "https://api.telegram.org/bot{token}/{method}"
 async def send_telegram(text: str, chat_id: str | None = None,
                         reply_markup: dict | None = None):
     token = settings.telegram_bot_token
-    cid = chat_id or settings.telegram_chat_id
+    cid = chat_id
     if not token or not cid:
         return False
     payload = {"chat_id": cid, "text": text, "parse_mode": "HTML"}
@@ -37,6 +37,8 @@ def down_markup(site_id: int) -> dict:
 async def alert_down(site_name: str, url: str, status: int | None,
                      error: str | None, ai_text: str | None,
                      site_id: int, chat_id: str | None = None):
+    if not chat_id:
+        return
     lines = [f"🔴 <b>DOWN</b>: {escape(site_name)}", f"URL: {escape(url)}"]
     if status: lines.append(f"Status: {status}")
     if error: lines.append(f"Error: {escape(error)}")
@@ -46,12 +48,16 @@ async def alert_down(site_name: str, url: str, status: int | None,
 
 async def alert_recovery(site_name: str, url: str, downtime_min: int,
                          chat_id: str | None = None):
+    if not chat_id:
+        return
     text = (f"🟢 <b>RECOVERED</b>: {escape(site_name)}\n"
             f"URL: {escape(url)}\nDowntime: ~{downtime_min} min")
     await send_telegram(text, chat_id)
 
 async def alert_ssl_expiry(site_name: str, url: str, days: int,
                            chat_id: str | None = None):
+    if not chat_id:
+        return
     text = (f"⚠️ <b>SSL Expiry Warning</b>: {escape(site_name)}\n"
             f"URL: {escape(url)}\nExpires in {days} days")
     await send_telegram(text, chat_id)

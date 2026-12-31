@@ -11,7 +11,9 @@ export function getToken() {
   if (!token) return null;
 
   try {
-    const payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    const payload = JSON.parse(
+      atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))
+    );
     if (payload.exp && payload.exp * 1000 <= Date.now()) {
       clearToken();
       return null;
@@ -100,21 +102,16 @@ export const api = {
 
   me: () => request("/api/v1/auth/me"),
 
-  updateTelegram: (telegram_chat_id) =>
-    request("/api/v1/auth/me/telegram", {
-      method: "PUT",
-      body: JSON.stringify({ telegram_chat_id }),
-    }),
-
+  // Telegram connect flow (chat_id ম্যানুয়ালি সেট করা নেই)
   telegramConnectLink: () =>
     request("/api/v1/auth/me/telegram/connect", { method: "POST" }),
 
   testTelegram: () =>
     request("/api/v1/auth/me/telegram/test", { method: "POST" }),
 
-  telegramStatus: () =>
-    request("/internal/telegram-status"),
+  telegramStatus: () => request("/internal/telegram-status"),
 
+  // Sites
   listSites: () => request("/api/v1/sites"),
 
   createSite: (payload) =>
@@ -132,6 +129,14 @@ export const api = {
   deleteSite: (id) =>
     request(`/api/v1/sites/${id}`, { method: "DELETE" }),
 
-  publicStatus: (slug) =>
-    request(`/api/v1/public/status/${slug}`),
+  // Public
+  publicStatus: (slug) => request(`/api/v1/public/status/${slug}`),
+
+  // Generic helpers (Settings পেজে ব্যবহারের জন্য)
+  get: (path) => request(path),
+  post: (path, body) =>
+    request(path, {
+      method: "POST",
+      body: body ? JSON.stringify(body) : undefined,
+    }),
 };
