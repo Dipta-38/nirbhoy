@@ -1,11 +1,12 @@
 import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.database import Base, engine
+from app.database import Base, engine, ensure_runtime_columns
 from app.routers import auth, sites, internal, public
 from app.config import settings
 
 Base.metadata.create_all(bind=engine)
+ensure_runtime_columns()
 
 app = FastAPI(title="Nirbhoy — Uptime & SSL Monitor", version="0.1.0")
 

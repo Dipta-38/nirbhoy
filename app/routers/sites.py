@@ -1,4 +1,5 @@
 import secrets
+import logging
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -8,8 +9,10 @@ from app.schemas import SiteCreate, SiteOut, CheckOut
 from app.security import get_current_user
 from app.checker import is_safe_url, check_site
 from app.health_score import compute_health
+from app.alerts import alert_down, alert_recovery
 
 router = APIRouter(prefix="/api/v1/sites", tags=["sites"])
+logger = logging.getLogger(__name__)
 
 @router.post("", response_model=SiteOut)
 async def create_site(body: SiteCreate, db: Session = Depends(get_db),
@@ -65,6 +68,7 @@ async def recheck_site(site_id: int, db: Session = Depends(get_db),
 
     async with httpx.AsyncClient() as client:
         result = await check_site(site.url, client)
+    previous_state = site.last_state
     score, grade = compute_health(result)
     db.add(Check(
         site_id=site.id,
@@ -77,6 +81,22 @@ async def recheck_site(site_id: int, db: Session = Depends(get_db),
         health_score=score,
     ))
     site.last_state = result["state"]
+    chat = user.telegram_chat_id
+    try:
+        if previous_state != "down" and result["state"] == "down":
+            await alert_down(
+                site.name,
+                site.url,
+                result["status"],
+                result["error"],
+                None,
+                site.id,
+                chat,
+            )
+        elif previous_state == "down" and result["state"] != "down":
+            await alert_recovery(site.name, site.url, 0, chat)
+    except Exception:
+        logger.exception("Failed to send recheck alert for site %s", site.id)
     db.commit()
     return {"state": result["state"], "checked": True}
 

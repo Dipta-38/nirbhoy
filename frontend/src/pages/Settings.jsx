@@ -53,7 +53,7 @@ export default function Settings() {
     setError("");
     setMessage("");
     try {
-      const profile = await api.updateTelegram(chatId);
+      const profile = await api.updateTelegram(chatId.trim());
       setSaved(Boolean(profile.telegram_chat_id));
       setMessage("Telegram chat ID saved.");
     } catch (e) {
