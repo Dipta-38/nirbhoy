@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Globe, CheckCircle2, AlertTriangle, XCircle } from "lucide-react";
 
 function StatusBadge({ state }) {
   const variant =
@@ -17,125 +17,91 @@ function StatusBadge({ state }) {
 export default function Dashboard() {
   const [sites, setSites] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [url, setUrl] = useState("");
-  const [name, setName] = useState("");
-  const [isPublic, setIsPublic] = useState(true);
   const [err, setErr] = useState("");
 
-  async function load() {
-    setLoading(true);
-    try {
-      setSites(await api.listSites());
-    } catch (e) {
-      setErr(e.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
-    load();
+    api.listSites()
+      .then(setSites)
+      .catch((e) => setErr(e.message))
+      .finally(() => setLoading(false));
   }, []);
 
-  async function addSite(e) {
-    e.preventDefault();
-    setErr("");
-    try {
-      await api.createSite({ url, name, is_public: isPublic });
-      setUrl("");
-      setName("");
-      await load();
-    } catch (e) {
-      setErr(e.message);
-    }
-  }
-
-  async function remove(id) {
-    if (!confirm("Delete this site?")) return;
-    await api.deleteSite(id);
-    await load();
-  }
+  const stats = {
+    total: sites.length,
+    up: sites.filter((s) => s.last_state === "operational").length,
+    degraded: sites.filter((s) => s.last_state === "degraded").length,
+    down: sites.filter((s) => s.last_state === "down").length,
+  };
 
   return (
-    <div className="max-w-4xl mx-auto p-6 space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">Your Sites</h1>
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold tracking-tight">Overview</h1>
+        <Link to="/sites" className="text-sm text-emerald-500 hover:underline">
+          Manage sites →
+        </Link>
+      </div>
 
+      {err && <p className="text-destructive text-sm">{err}</p>}
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {[
+          { label: "Total sites", value: stats.total, icon: Globe, color: "text-foreground" },
+          { label: "Operational", value: stats.up, icon: CheckCircle2, color: "text-emerald-500" },
+          { label: "Degraded", value: stats.degraded, icon: AlertTriangle, color: "text-yellow-500" },
+          { label: "Down", value: stats.down, icon: XCircle, color: "text-red-500" },
+        ].map(({ label, value, icon: Icon, color }) => (
+          <Card key={label}>
+            <CardContent className="p-5 flex items-center justify-between">
+              <div>
+                <p className="text-xs text-muted-foreground">{label}</p>
+                <p className={`text-2xl font-bold ${color}`}>{value}</p>
+              </div>
+              <Icon className={`w-6 h-6 ${color} opacity-60`} />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Recent sites table */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Add a site</CardTitle>
+          <CardTitle className="text-base">Monitored sites</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={addSite} className="space-y-3">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <Input
-                placeholder="https://example.com"
-                required
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                className="md:col-span-2"
-              />
-              <Input
-                placeholder="Name"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
+          {loading ? (
+            <div className="space-y-2">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
             </div>
-            <label className="flex items-center gap-2 text-sm text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={isPublic}
-                onChange={(e) => setIsPublic(e.target.checked)}
-              />
-              Public status page
-            </label>
-            {err && <p className="text-destructive text-sm">{err}</p>}
-            <Button type="submit">Add</Button>
-          </form>
+          ) : sites.length === 0 ? (
+            <p className="text-muted-foreground text-sm">No sites yet.</p>
+          ) : (
+            <div className="divide-y">
+              {sites.map((s) => (
+                <div key={s.id} className="py-3 flex items-center justify-between">
+                  <div>
+                    <Link to={`/site/${s.id}`} className="font-medium hover:underline">
+                      {s.name}
+                    </Link>
+                    <p className="text-xs text-muted-foreground">{s.url}</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <StatusBadge state={s.last_state} />
+                    {s.is_public && (
+                      <Link to={`/status/${s.slug}`} className="text-xs text-emerald-500 hover:underline">
+                        Public →
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
-
-      {loading ? (
-        <p className="text-muted-foreground">Loading…</p>
-      ) : sites.length === 0 ? (
-        <p className="text-muted-foreground">No sites yet. Add one above.</p>
-      ) : (
-        <div className="space-y-3">
-          {sites.map((s) => (
-            <Card key={s.id}>
-              <CardContent className="p-4 flex items-center justify-between">
-                <div>
-                  <Link
-                    to={`/site/${s.id}`}
-                    className="font-semibold hover:underline"
-                  >
-                    {s.name}
-                  </Link>
-                  <p className="text-sm text-muted-foreground">{s.url}</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <StatusBadge state={s.last_state} />
-                  {s.is_public && (
-                    <Link
-                      to={`/status/${s.slug}`}
-                      className="text-xs text-primary hover:underline"
-                    >
-                      Public page →
-                    </Link>
-                  )}
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => remove(s.id)}
-                  >
-                    Delete
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
