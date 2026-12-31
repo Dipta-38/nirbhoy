@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { api } from "../api";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function Register() {
   const [email, setEmail] = useState("");
@@ -21,27 +24,41 @@ export default function Register() {
   }
 
   return (
-    <div className="max-w-sm mx-auto mt-20 p-6 bg-slate-900 rounded-xl">
-      <h1 className="text-2xl font-bold mb-4">Register</h1>
-      <form onSubmit={submit} className="space-y-3">
-        <input
-          type="email" placeholder="Email" required
-          value={email} onChange={(e) => setEmail(e.target.value)}
-          className="w-full p-2 bg-slate-800 rounded"
-        />
-        <input
-          type="password" placeholder="Password (min 8)" required minLength={8}
-          value={password} onChange={(e) => setPassword(e.target.value)}
-          className="w-full p-2 bg-slate-800 rounded"
-        />
-        {err && <p className="text-red-400 text-sm">{err}</p>}
-        <button className="w-full bg-emerald-600 hover:bg-emerald-500 p-2 rounded font-semibold">
-          Create account
-        </button>
-      </form>
-      <p className="text-sm text-slate-400 mt-4">
-        Already have an account? <Link to="/login" className="text-emerald-400">Login</Link>
-      </p>
+    <div className="flex items-center justify-center min-h-[80vh] p-4">
+      <Card className="w-full max-w-sm">
+        <CardHeader>
+          <CardTitle>Create Account</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={submit} className="space-y-4">
+            <Input
+              type="email"
+              placeholder="Email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            <Input
+              type="password"
+              placeholder="Password (min 8)"
+              required
+              minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            {err && <p className="text-destructive text-sm">{err}</p>}
+            <Button type="submit" className="w-full">
+              Create Account
+            </Button>
+          </form>
+          <p className="text-sm text-muted-foreground mt-4 text-center">
+            Already have an account?{" "}
+            <Link to="/login" className="text-primary hover:underline">
+              Login
+            </Link>
+          </p>
+        </CardContent>
+      </Card>
     </div>
   );
 }

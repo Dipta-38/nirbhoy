@@ -26,14 +26,13 @@ async function request(path, options = {}) {
 }
 
 export const api = {
-  // auth
   register: (email, password) =>
     request("/api/v1/auth/register", {
       method: "POST",
       body: JSON.stringify({ email, password }),
     }),
+
   login: async (email, password) => {
-    // OAuth2 form-encoded
     const body = new URLSearchParams({ username: email, password });
     const res = await fetch(`${BASE}/api/v1/auth/login`, {
       method: "POST",
@@ -45,19 +44,23 @@ export const api = {
     setToken(data.access_token);
     return data;
   },
+
   logout: () => setToken(null),
 
-  // sites
   listSites: () => request("/api/v1/sites"),
+
   createSite: (payload) =>
     request("/api/v1/sites", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
   siteChecks: (id, limit = 50) =>
     request(`/api/v1/sites/${id}/checks?limit=${limit}`),
-  deleteSite: (id) => request(`/api/v1/sites/${id}`, { method: "DELETE" }),
 
-  // public
-  publicStatus: (slug) => request(`/api/v1/public/status/${slug}`),
+  deleteSite: (id) =>
+    request(`/api/v1/sites/${id}`, { method: "DELETE" }),
+
+  publicStatus: (slug) =>
+    request(`/api/v1/public/status/${slug}`),
 };

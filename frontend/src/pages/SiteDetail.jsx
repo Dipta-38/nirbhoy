@@ -1,10 +1,34 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import {
-  LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  CartesianGrid,
 } from "recharts";
 import { api } from "../api";
-import HealthScore from "../components/HealthScore";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+function HealthGrade({ grade, score }) {
+  if (!grade) return <span className="text-muted-foreground">—</span>;
+  const color =
+    grade.startsWith("A")
+      ? "text-emerald-500"
+      : grade.startsWith("B")
+      ? "text-yellow-500"
+      : grade.startsWith("C")
+      ? "text-orange-500"
+      : "text-destructive";
+  return (
+    <span className={`font-bold ${color}`}>
+      {grade}{" "}
+      <span className="text-xs text-muted-foreground">({score})</span>
+    </span>
+  );
+}
 
 export default function SiteDetail() {
   const { id } = useParams();
@@ -23,40 +47,87 @@ export default function SiteDetail() {
   const latest = checks[0];
 
   return (
-    <div className="max-w-4xl mx-auto p-6">
-      <h1 className="text-2xl font-bold mb-6">Site #{id}</h1>
-      {err && <p className="text-red-400">{err}</p>}
+    <div className="max-w-4xl mx-auto p-6 space-y-6">
+      <h1 className="text-2xl font-bold tracking-tight">Site #{id}</h1>
+      {err && <p className="text-destructive">{err}</p>}
 
       {latest && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-          <Card label="Status" value={latest.status_code || "—"} />
-          <Card label="Response" value={latest.response_ms ? `${latest.response_ms} ms` : "—"} />
-          <Card label="TLS days" value={latest.tls_days_left ?? "—"} />
-          <Card label="Health" value={<HealthScore grade={latest.health_grade} score={latest.health_score} />} />
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-xs text-muted-foreground font-normal">
+                Status
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-xl font-bold">{latest.status_code ?? "—"}</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-xs text-muted-foreground font-normal">
+                Response
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-xl font-bold">
+                {latest.response_ms ? `${latest.response_ms} ms` : "—"}
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-xs text-muted-foreground font-normal">
+                TLS days
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-xl font-bold">{latest.tls_days_left ?? "—"}</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-xs text-muted-foreground font-normal">
+                Health
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-xl">
+                <HealthGrade
+                  grade={latest.health_grade}
+                  score={latest.health_score}
+                />
+              </p>
+            </CardContent>
+          </Card>
         </div>
       )}
 
-      <div className="bg-slate-900 p-4 rounded-xl">
-        <h2 className="font-semibold mb-3">Response time</h2>
-        <ResponsiveContainer width="100%" height={280}>
-          <LineChart data={chartData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-            <XAxis dataKey="time" stroke="#64748b" fontSize={12} />
-            <YAxis stroke="#64748b" fontSize={12} />
-            <Tooltip contentStyle={{ background: "#0f172a", border: "1px solid #1e293b" }} />
-            <Line type="monotone" dataKey="ms" stroke="#10b981" strokeWidth={2} dot={false} />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
-  );
-}
-
-function Card({ label, value }) {
-  return (
-    <div className="bg-slate-900 p-4 rounded-xl">
-      <p className="text-xs text-slate-400">{label}</p>
-      <p className="text-xl font-bold mt-1">{value}</p>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Response time</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={280}>
+            <LineChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="time" fontSize={12} />
+              <YAxis fontSize={12} />
+              <Tooltip />
+              <Line
+                type="monotone"
+                dataKey="ms"
+                stroke="currentColor"
+                strokeWidth={2}
+                dot={false}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
     </div>
   );
 }

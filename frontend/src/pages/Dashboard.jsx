@@ -1,7 +1,18 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import StatusBadge from "../components/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+function StatusBadge({ state }) {
+  const variant =
+    state === "operational" ? "default" :
+    state === "degraded" ? "secondary" :
+    state === "down" ? "destructive" : "outline";
+  return <Badge variant={variant}>{state || "unknown"}</Badge>;
+}
 
 export default function Dashboard() {
   const [sites, setSites] = useState([]);
@@ -22,14 +33,17 @@ export default function Dashboard() {
     }
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+  }, []);
 
   async function addSite(e) {
     e.preventDefault();
     setErr("");
     try {
       await api.createSite({ url, name, is_public: isPublic });
-      setUrl(""); setName("");
+      setUrl("");
+      setName("");
       await load();
     } catch (e) {
       setErr(e.message);
@@ -43,60 +57,82 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-6">
-      <h1 className="text-2xl font-bold mb-6">Your Sites</h1>
+    <div className="max-w-4xl mx-auto p-6 space-y-6">
+      <h1 className="text-2xl font-bold tracking-tight">Your Sites</h1>
 
-      <form onSubmit={addSite} className="bg-slate-900 p-4 rounded-xl mb-6 space-y-3">
-        <h2 className="font-semibold">Add a site</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <input
-            placeholder="https://example.com" required
-            value={url} onChange={(e) => setUrl(e.target.value)}
-            className="p-2 bg-slate-800 rounded md:col-span-2"
-          />
-          <input
-            placeholder="Name" required
-            value={name} onChange={(e) => setName(e.target.value)}
-            className="p-2 bg-slate-800 rounded"
-          />
-        </div>
-        <label className="flex items-center gap-2 text-sm text-slate-400">
-          <input type="checkbox" checked={isPublic}
-                 onChange={(e) => setIsPublic(e.target.checked)} />
-          Public status page
-        </label>
-        {err && <p className="text-red-400 text-sm">{err}</p>}
-        <button className="bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded font-semibold">
-          Add
-        </button>
-      </form>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Add a site</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={addSite} className="space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <Input
+                placeholder="https://example.com"
+                required
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                className="md:col-span-2"
+              />
+              <Input
+                placeholder="Name"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={isPublic}
+                onChange={(e) => setIsPublic(e.target.checked)}
+              />
+              Public status page
+            </label>
+            {err && <p className="text-destructive text-sm">{err}</p>}
+            <Button type="submit">Add</Button>
+          </form>
+        </CardContent>
+      </Card>
 
       {loading ? (
-        <p className="text-slate-400">Loading…</p>
+        <p className="text-muted-foreground">Loading…</p>
       ) : sites.length === 0 ? (
-        <p className="text-slate-400">No sites yet. Add one above.</p>
+        <p className="text-muted-foreground">No sites yet. Add one above.</p>
       ) : (
         <div className="space-y-3">
           {sites.map((s) => (
-            <div key={s.id} className="bg-slate-900 p-4 rounded-xl flex items-center justify-between">
-              <div>
-                <Link to={`/site/${s.id}`} className="font-semibold hover:text-emerald-400">
-                  {s.name}
-                </Link>
-                <p className="text-sm text-slate-400">{s.url}</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <StatusBadge state={s.last_state} />
-                {s.is_public && (
-                  <Link to={`/status/${s.slug}`} className="text-xs text-emerald-400 hover:underline">
-                    Public page →
+            <Card key={s.id}>
+              <CardContent className="p-4 flex items-center justify-between">
+                <div>
+                  <Link
+                    to={`/site/${s.id}`}
+                    className="font-semibold hover:underline"
+                  >
+                    {s.name}
                   </Link>
-                )}
-                <button onClick={() => remove(s.id)} className="text-red-400 text-sm hover:underline">
-                  Delete
-                </button>
-              </div>
-            </div>
+                  <p className="text-sm text-muted-foreground">{s.url}</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <StatusBadge state={s.last_state} />
+                  {s.is_public && (
+                    <Link
+                      to={`/status/${s.slug}`}
+                      className="text-xs text-primary hover:underline"
+                    >
+                      Public page →
+                    </Link>
+                  )}
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => remove(s.id)}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           ))}
         </div>
       )}
