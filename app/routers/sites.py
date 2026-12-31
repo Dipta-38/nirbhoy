@@ -4,7 +4,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.models import Site, Check, User
+from app.models import Site, Check, Incident, User
 from app.schemas import SiteCreate, SiteOut, CheckOut
 from app.security import get_current_user
 from app.checker import is_safe_url, check_site
@@ -142,5 +142,13 @@ def delete_site(site_id: int, db: Session = Depends(get_db),
     s = db.get(Site, site_id)
     if not s or s.user_id != user.id:
         raise HTTPException(404, "Site not found")
-    db.delete(s); db.commit()
+
+    db.query(Check).filter(Check.site_id == site_id).delete(
+        synchronize_session=False
+    )
+    db.query(Incident).filter(Incident.site_id == site_id).delete(
+        synchronize_session=False
+    )
+    db.delete(s)
+    db.commit()
     return {"ok": True}
