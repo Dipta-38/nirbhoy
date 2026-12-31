@@ -1,12 +1,51 @@
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
+const TOKEN_KEY = "nirbhoy.token";
+const LEGACY_TOKEN_KEY = "token";
+const listeners = new Set();
 
 export function getToken() {
-  return localStorage.getItem("token");
+  const token =
+    localStorage.getItem(TOKEN_KEY) ||
+    sessionStorage.getItem(TOKEN_KEY) ||
+    localStorage.getItem(LEGACY_TOKEN_KEY);
+  if (!token) return null;
+
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    if (payload.exp && payload.exp * 1000 <= Date.now()) {
+      clearToken();
+      return null;
+    }
+  } catch {
+    clearToken();
+    return null;
+  }
+  return token;
 }
 
-export function setToken(t) {
-  if (t) localStorage.setItem("token", t);
-  else localStorage.removeItem("token");
+export function setToken(token, persistent = true) {
+  clearToken(false);
+  if (token) {
+    const storage = persistent ? localStorage : sessionStorage;
+    storage.setItem(TOKEN_KEY, token);
+  }
+  notify();
+}
+
+export function clearToken(notifyListeners = true) {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(LEGACY_TOKEN_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
+  if (notifyListeners) notify();
+}
+
+function notify() {
+  listeners.forEach((listener) => listener());
+}
+
+export function subscribeAuth(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }
 
 async function request(path, options = {}) {
@@ -18,9 +57,18 @@ async function request(path, options = {}) {
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
   const res = await fetch(`${BASE}${path}`, { ...options, headers });
+  if (res.status === 401) {
+    clearToken();
+  }
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`${res.status}: ${text}`);
+    let message = text;
+    try {
+      message = JSON.parse(text).detail || text;
+    } catch {
+      message = text;
+    }
+    throw new Error(message || `Request failed (${res.status})`);
   }
   return res.json();
 }
@@ -32,20 +80,23 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
 
-  login: async (email, password) => {
+  login: async (email, password, persistent = true) => {
     const body = new URLSearchParams({ username: email, password });
     const res = await fetch(`${BASE}/api/v1/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body,
     });
-    if (!res.ok) throw new Error(`Login failed: ${res.status}`);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.detail || "Invalid email or password");
+    }
     const data = await res.json();
-    setToken(data.access_token);
+    setToken(data.access_token, persistent);
     return data;
   },
 
-  logout: () => setToken(null),
+  logout: () => clearToken(),
 
   listSites: () => request("/api/v1/sites"),
 

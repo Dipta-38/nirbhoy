@@ -1,5 +1,6 @@
-import { Routes, Route, Navigate } from "react-router-dom";
-import { getToken } from "./api";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { useSyncExternalStore } from "react";
+import { getToken, subscribeAuth } from "./api";
 import AppShell from "./components/AppShell";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -10,7 +11,9 @@ import Sites from "./pages/Sites";
 import Landing from "./pages/Landing";
 
 function Private({ children }) {
-  return getToken() ? children : <Navigate to="/login" />;
+  const location = useLocation();
+  const token = useSyncExternalStore(subscribeAuth, getToken, () => null);
+  return token ? children : <Navigate to="/login" replace state={{ from: location.pathname }} />;
 }
 
 export default function App() {
