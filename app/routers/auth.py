@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import User
 from app.schemas import UserCreate, UserOut, Token
-from app.security import hash_password, verify_password, create_token
+from app.security import hash_password, verify_password, create_token, get_current_user
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
@@ -23,3 +23,7 @@ def login(form: OAuth2PasswordRequestForm = Depends(),
     if not u or not verify_password(form.password, u.password_hash):
         raise HTTPException(401, "Invalid credentials")
     return Token(access_token=create_token(u.id))
+
+@router.get("/me", response_model=UserOut)
+def me(current_user: User = Depends(get_current_user)):
+    return current_user

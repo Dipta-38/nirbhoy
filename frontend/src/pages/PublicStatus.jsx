@@ -18,8 +18,9 @@ export default function PublicStatus() {
   }, [slug]);
 
   if (err) return <p className="text-center mt-20 text-destructive">{err}</p>;
-  if (!data)
-    return <p className="text-center mt-20 text-muted-foreground">Loading…</p>;
+  if (!data) {
+    return <p className="text-center mt-20 text-muted-foreground">Loading status…</p>;
+  }
 
   const stateColor =
     data.state === "operational"

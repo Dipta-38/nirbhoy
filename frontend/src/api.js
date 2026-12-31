@@ -111,6 +111,9 @@ export const api = {
   siteChecks: (id, limit = 50) =>
     request(`/api/v1/sites/${id}/checks?limit=${limit}`),
 
+  recheckSite: (id) =>
+    request(`/api/v1/sites/${id}/recheck`, { method: "POST" }),
+
   deleteSite: (id) =>
     request(`/api/v1/sites/${id}`, { method: "DELETE" }),
 

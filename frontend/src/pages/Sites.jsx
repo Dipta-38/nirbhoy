@@ -13,6 +13,7 @@ export default function Sites() {
   const [name, setName] = useState("");
   const [isPublic, setIsPublic] = useState(true);
   const [err, setErr] = useState("");
+  const [adding, setAdding] = useState(false);
 
   async function load() {
     try {
@@ -27,12 +28,15 @@ export default function Sites() {
   async function add(e) {
     e.preventDefault();
     setErr("");
+    setAdding(true);
     try {
       await api.createSite({ url, name, is_public: isPublic });
       setUrl(""); setName("");
       await load();
     } catch (e) {
       setErr(e.message);
+    } finally {
+      setAdding(false);
     }
   }
 
@@ -59,7 +63,9 @@ export default function Sites() {
               Public status page
             </label>
             {err && <p className="text-destructive text-sm">{err}</p>}
-            <Button type="submit">Add Site</Button>
+            <Button type="submit" disabled={adding}>
+              {adding ? "Checking site…" : "Add Site"}
+            </Button>
           </form>
         </CardContent>
       </Card>

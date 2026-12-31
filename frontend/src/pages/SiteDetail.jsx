@@ -98,6 +98,18 @@ export default function SiteDetail() {
       setLoading(false);
       setRefreshing(false);
     }
+
+    async function recheck() {
+      setRefreshing(true);
+      setErr("");
+      try {
+        await api.recheckSite(id);
+        await load(true);
+      } catch (e) {
+        setErr(e.message);
+        setRefreshing(false);
+      }
+    }
   }
 
   useEffect(() => {
@@ -191,7 +203,7 @@ export default function SiteDetail() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => load(true)}
+            onClick={recheck}
             disabled={refreshing}
           >
             <RefreshCw
