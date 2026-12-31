@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Globe, LogOut, ShieldCheck, Menu, X } from "lucide-react";
+import { LayoutDashboard, Globe, LogOut, ShieldCheck, Menu, X, Bell } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { getToken, api } from "@/api";
@@ -8,6 +8,7 @@ import AccountMenu from "@/components/AccountMenu";
 const navItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/sites", label: "Sites", icon: Globe },
+  { to: "/settings", label: "Alert settings", icon: Bell },
 ];
 
 export default function AppShell({ children }) {

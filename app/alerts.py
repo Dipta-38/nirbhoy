@@ -8,13 +8,22 @@ async def send_telegram(text: str, chat_id: str | None = None,
     token = settings.telegram_bot_token
     cid = chat_id or settings.telegram_chat_id
     if not token or not cid:
-        return
+        return False
     payload = {"chat_id": cid, "text": text, "parse_mode": "HTML"}
     if reply_markup:
         payload["reply_markup"] = reply_markup
     async with httpx.AsyncClient() as c:
-        await c.post(TELEGRAM_API.format(token=token, method="sendMessage"),
-                     json=payload, timeout=10)
+        response = await c.post(
+            TELEGRAM_API.format(token=token, method="sendMessage"),
+            json=payload,
+            timeout=10,
+        )
+    if not response.is_success:
+        raise RuntimeError(f"Telegram send failed ({response.status_code}): {response.text}")
+    data = response.json()
+    if not data.get("ok"):
+        raise RuntimeError(f"Telegram send failed: {data.get('description', 'Unknown error')}")
+    return True
 
 def down_markup(site_id: int) -> dict:
     return {

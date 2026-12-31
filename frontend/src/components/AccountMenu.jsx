@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronDown, LayoutDashboard, LogOut, Settings } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, Settings, Bell } from "lucide-react";
 import { api, getToken, subscribeAuth } from "@/api";
 
 export default function AccountMenu({ compact = false }) {
@@ -71,6 +71,7 @@ export default function AccountMenu({ compact = false }) {
           </div>
           <Link to="/dashboard" onClick={() => setOpen(false)} className="account-menu-item"><LayoutDashboard /> Dashboard</Link>
           <Link to="/sites" onClick={() => setOpen(false)} className="account-menu-item"><Settings /> Manage sites</Link>
+          <Link to="/settings" onClick={() => setOpen(false)} className="account-menu-item"><Bell /> Alert settings</Link>
           <button type="button" onClick={logout} className="account-menu-item w-full text-destructive"><LogOut /> Sign out</button>
         </div>
       )}

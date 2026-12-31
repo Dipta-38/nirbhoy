@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 import httpx
@@ -13,6 +14,7 @@ from app.alerts import alert_down, alert_recovery, alert_ssl_expiry, send_telegr
 from app.ai_explainer import explain_failure
 
 router = APIRouter(prefix="/internal", tags=["internal"])
+logger = logging.getLogger(__name__)
 
 
 def _auth(key: str | None):
@@ -59,8 +61,11 @@ async def run_checks(x_internal_key: str | None = Header(None)):
                     site.url, r["status"], r["error"], r["ms"], r["tls_days_left"]
                 )
                 inc.ai_explanation = ai_text
-                await alert_down(site.name, site.url, r["status"],
-                                 r["error"], ai_text, site.id, chat)
+                try:
+                    await alert_down(site.name, site.url, r["status"],
+                                     r["error"], ai_text, site.id, chat)
+                except Exception:
+                    logger.exception("Failed to send down alert for site %s", site.id)
             elif prev == "down" and new != "down":
                 inc = (db.query(Incident)
                        .filter(Incident.site_id == site.id,
@@ -69,11 +74,17 @@ async def run_checks(x_internal_key: str | None = Header(None)):
                 if inc:
                     inc.ended_at = datetime.utcnow()
                     mins = int((inc.ended_at - inc.started_at).total_seconds() / 60)
-                    await alert_recovery(site.name, site.url, max(mins, 0), chat)
+                    try:
+                        await alert_recovery(site.name, site.url, max(mins, 0), chat)
+                    except Exception:
+                        logger.exception("Failed to send recovery alert for site %s", site.id)
 
             # SSL expiry warning
             if isinstance(r["tls_days_left"], int) and 0 < r["tls_days_left"] <= 7:
-                await alert_ssl_expiry(site.name, site.url, r["tls_days_left"], chat)
+                try:
+                    await alert_ssl_expiry(site.name, site.url, r["tls_days_left"], chat)
+                except Exception:
+                    logger.exception("Failed to send SSL alert for site %s", site.id)
 
             site.last_state = new
 

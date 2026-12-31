@@ -100,6 +100,15 @@ export const api = {
 
   me: () => request("/api/v1/auth/me"),
 
+  updateTelegram: (telegram_chat_id) =>
+    request("/api/v1/auth/me/telegram", {
+      method: "PUT",
+      body: JSON.stringify({ telegram_chat_id }),
+    }),
+
+  testTelegram: () =>
+    request("/api/v1/auth/me/telegram/test", { method: "POST" }),
+
   listSites: () => request("/api/v1/sites"),
 
   createSite: (payload) =>

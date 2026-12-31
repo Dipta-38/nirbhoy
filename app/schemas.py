@@ -9,8 +9,12 @@ class UserCreate(BaseModel):
 class UserOut(BaseModel):
     id: int
     email: str
+    telegram_chat_id: str | None = None
     class Config:
         from_attributes = True
+
+class TelegramSettings(BaseModel):
+    telegram_chat_id: str
 
 class Token(BaseModel):
     access_token: str

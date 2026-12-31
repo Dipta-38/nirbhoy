@@ -8,6 +8,7 @@ import Dashboard from "./pages/Dashboard";
 import SiteDetail from "./pages/SiteDetail";
 import PublicStatus from "./pages/PublicStatus";
 import Sites from "./pages/Sites";
+import Settings from "./pages/Settings";
 import Landing from "./pages/Landing";
 
 function Private({ children }) {
@@ -39,6 +40,14 @@ export default function App() {
         element={
           <Private>
             <AppShell><Sites /></AppShell>
+          </Private>
+        }
+      />
+      <Route
+        path="/settings"
+        element={
+          <Private>
+            <AppShell><Settings /></AppShell>
           </Private>
         }
       />
