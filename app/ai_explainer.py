@@ -1,5 +1,8 @@
 import asyncio
+import logging
 from app.config import settings
+
+logger = logging.getLogger(__name__)
 
 PROMPT = """You are a DevOps assistant. A website monitoring check failed.
 Explain in 2-3 short sentences (Bangla or English, match user) the MOST LIKELY
@@ -21,13 +24,12 @@ async def explain_failure(url: str, status: int | None, error: str | None,
     try:
         import google.generativeai as genai
         genai.configure(api_key=settings.gemini_api_key)
-        model = genai.GenerativeModel("gemini-3.5-flash-lite")
+        model = genai.GenerativeModel("gemini-2.5-flash")
         prompt = PROMPT.format(url=url, status=status, error=error, ms=ms, tls=tls)
         # run blocking SDK in thread
         resp = await asyncio.to_thread(model.generate_content, prompt)
         text = (resp.text or "").strip()
         return text[:1000] if text else None
-    except Exception as e:
-        # never break alerting because AI failed
-        print(f"AI explainer failed: {e}")
+    except Exception:
+        logger.exception("AI explainer failed")
         return None

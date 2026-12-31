@@ -9,6 +9,7 @@ from app.schemas import SiteCreate, SiteOut, CheckOut
 from app.security import get_current_user
 from app.checker import is_safe_url, check_site
 from app.health_score import compute_health
+from app.ai_explainer import explain_failure
 from app.alerts import alert_down, alert_recovery
 
 router = APIRouter(prefix="/api/v1/sites", tags=["sites"])
@@ -45,12 +46,19 @@ async def create_site(body: SiteCreate, db: Session = Depends(get_db),
     s.last_state = result["state"]
     if result["state"] == "down":
         try:
+            ai_text = await explain_failure(
+                s.url,
+                result["status"],
+                result["error"],
+                result["ms"],
+                result["tls_days_left"],
+            )
             await alert_down(
                 s.name,
                 s.url,
                 result["status"],
                 result["error"],
-                None,
+                ai_text,
                 s.id,
                 user.telegram_chat_id,
             )
@@ -100,6 +108,15 @@ async def recheck_site(site_id: int, db: Session = Depends(get_db),
         health_score=score,
     ))
     site.last_state = result["state"]
+    ai_text = None
+    if result["state"] == "down":
+        ai_text = await explain_failure(
+            site.url,
+            result["status"],
+            result["error"],
+            result["ms"],
+            result["tls_days_left"],
+        )
     chat = user.telegram_chat_id
     try:
         if previous_state != "down" and result["state"] == "down":
@@ -108,7 +125,7 @@ async def recheck_site(site_id: int, db: Session = Depends(get_db),
                 site.url,
                 result["status"],
                 result["error"],
-                None,
+                ai_text,
                 site.id,
                 chat,
             )
