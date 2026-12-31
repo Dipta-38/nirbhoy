@@ -39,10 +39,15 @@ def me(current_user: User = Depends(get_current_user)):
 @router.post("/me/telegram/connect")
 def create_telegram_connect_link(current_user: User = Depends(get_current_user)):
     username = settings.telegram_bot_username.strip().lstrip("@")
-    if not settings.telegram_bot_token or not username:
+    missing = []
+    if not settings.telegram_bot_token:
+        missing.append("TELEGRAM_BOT_TOKEN")
+    if not username:
+        missing.append("TELEGRAM_BOT_USERNAME")
+    if missing:
         raise HTTPException(
             503,
-            "Telegram bot is not configured on the server",
+            f"Telegram bot is not configured on the server. Missing: {', '.join(missing)}",
         )
     token = create_telegram_link_token(current_user.id)
     return {
