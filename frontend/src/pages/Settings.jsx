@@ -25,7 +25,7 @@ export default function Settings() {
     try {
       const res = await api.post("/api/v1/auth/me/telegram/connect");
       window.open(res.url, "_blank");
-      setMsg("Telegram খুলে 'Start' চাপুন, তারপর এই পেজ রিফ্রেশ করুন।");
+      setMsg('Press "Start Bot" in Telegram to connect. Then click "Refresh Status" below.');
     } catch (e) {
       setMsg(e.message);
     } finally {
@@ -37,7 +37,7 @@ export default function Settings() {
     setMsg("");
     try {
       await api.post("/api/v1/auth/me/telegram/test");
-      setMsg("✅ টেস্ট মেসেজ পাঠানো হয়েছে — Telegram দেখুন।");
+      setMsg("✅ Test message sent — check your Telegram.");
     } catch (e) {
       setMsg(e.message);
     }
@@ -55,8 +55,8 @@ export default function Settings() {
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">
             {connected
-              ? "✅ Telegram connected — আপনি আপনার সাইটের অ্যালার্ট পাবেন।"
-              : "⚠️ এখনো কানেক্ট করা হয়নি। নিচের বাটনে ক্লিক করে বটে Start চাপুন।"}
+              ? "✅ Telegram connected — you will receive alerts for your sites."
+              : "⚠️ Not connected yet. Click the button below to connect your Telegram bot."}
           </p>
           <div className="flex gap-2">
             <Button onClick={connect} disabled={loading}>
