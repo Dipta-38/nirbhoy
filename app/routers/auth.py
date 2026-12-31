@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
+import httpx
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from app.database import get_db
@@ -37,18 +38,26 @@ def me(current_user: User = Depends(get_current_user)):
     return current_user
 
 @router.post("/me/telegram/connect")
-def create_telegram_connect_link(current_user: User = Depends(get_current_user)):
+async def create_telegram_connect_link(current_user: User = Depends(get_current_user)):
     username = settings.telegram_bot_username.strip().lstrip("@")
-    missing = []
     if not settings.telegram_bot_token:
-        missing.append("TELEGRAM_BOT_TOKEN")
-    if not username:
-        missing.append("TELEGRAM_BOT_USERNAME")
-    if missing:
         raise HTTPException(
             503,
-            f"Telegram bot is not configured on the server. Missing: {', '.join(missing)}",
+            "Telegram bot is not configured on the server. Missing: TELEGRAM_BOT_TOKEN",
         )
+
+    if not username:
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                f"https://api.telegram.org/bot{settings.telegram_bot_token}/getMe",
+                timeout=10,
+            )
+        if not response.is_success:
+            raise HTTPException(503, "Could not resolve Telegram bot username")
+        data = response.json()
+        username = data.get("result", {}).get("username", "")
+        if not username:
+            raise HTTPException(503, "Telegram bot username is unavailable")
     token = create_telegram_link_token(current_user.id)
     return {
         "url": f"https://t.me/{username}?start={token}",
