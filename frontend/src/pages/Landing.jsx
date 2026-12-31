@@ -1,8 +1,13 @@
 import { Link } from "react-router-dom";
+import { useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { ShieldCheck, Zap, Bell, BarChart3, Lock, ArrowRight, Activity, Check } from "lucide-react";
+import AccountMenu from "@/components/AccountMenu";
+import { getToken, subscribeAuth } from "@/api";
 
 export default function Landing() {
+  const token = useSyncExternalStore(subscribeAuth, getToken, () => null);
+
   return (
     <div className="min-h-screen bg-background landing-glow">
       <nav className="relative z-10 border-b border-border/70 px-5 py-4">
@@ -10,10 +15,17 @@ export default function Landing() {
           <Link to="/" className="font-bold text-lg flex items-center gap-2.5">
             <span className="brand-mark"><ShieldCheck /></span>Nirbhoy
           </Link>
-          <div className="flex items-center gap-2">
-            <Button asChild variant="ghost" size="sm"><Link to="/login">Sign in</Link></Button>
-            <Button asChild size="sm"><Link to="/register">Get started <ArrowRight /></Link></Button>
-          </div>
+          {token ? (
+            <div className="flex items-center gap-2">
+              <Button asChild variant="ghost" size="sm"><Link to="/dashboard">Workspace</Link></Button>
+              <AccountMenu />
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Button asChild variant="ghost" size="sm"><Link to="/login">Sign in</Link></Button>
+              <Button asChild size="sm"><Link to="/register">Get started <ArrowRight /></Link></Button>
+            </div>
+          )}
         </div>
       </nav>
 

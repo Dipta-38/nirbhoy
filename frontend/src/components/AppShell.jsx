@@ -3,6 +3,7 @@ import { LayoutDashboard, Globe, LogOut, ShieldCheck, Menu, X } from "lucide-rea
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { getToken, api } from "@/api";
+import AccountMenu from "@/components/AccountMenu";
 
 const navItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -44,17 +45,20 @@ export default function AppShell({ children }) {
         </nav>
         <div className="absolute bottom-0 left-0 right-0 p-4 border-t bg-card">
           {loggedIn ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="w-full justify-start gap-2 text-muted-foreground"
-              onClick={() => {
-                api.logout();
-                nav("/login");
-              }}
-            >
-              <LogOut className="w-4 h-4" /> Logout
-            </Button>
+            <div className="space-y-2">
+              <AccountMenu compact />
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start gap-2 text-muted-foreground"
+                onClick={() => {
+                  api.logout();
+                  nav("/login");
+                }}
+              >
+                <LogOut className="w-4 h-4" /> Logout
+              </Button>
+            </div>
           ) : (
             <Button asChild size="sm" className="w-full">
               <Link to="/login">Login</Link>
@@ -75,9 +79,12 @@ export default function AppShell({ children }) {
             </div>
           </div>
           {loggedIn && (
-            <span className="text-xs px-2.5 py-1.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-medium">
-              <span className="inline-block size-1.5 rounded-full bg-emerald-500 mr-1.5" /> API connected
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="hidden sm:inline-flex text-xs px-2.5 py-1.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-medium">
+                <span className="inline-block size-1.5 rounded-full bg-emerald-500 mr-1.5" /> API connected
+              </span>
+              <AccountMenu compact />
+            </div>
           )}
         </header>
         <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-auto">{children}</main>

@@ -98,6 +98,8 @@ export const api = {
 
   logout: () => clearToken(),
 
+  me: () => request("/api/v1/auth/me"),
+
   listSites: () => request("/api/v1/sites"),
 
   createSite: (payload) =>

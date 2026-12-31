@@ -1,12 +1,17 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import { useSyncExternalStore } from "react";
 import { api } from "../api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import AccountMenu from "@/components/AccountMenu";
+import { getToken, subscribeAuth } from "@/api";
+import { ArrowLeft, ShieldCheck } from "lucide-react";
 
 export default function PublicStatus() {
   const { slug } = useParams();
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
+  const token = useSyncExternalStore(subscribeAuth, getToken, () => null);
 
   useEffect(() => {
     api.publicStatus(slug).then(setData).catch((e) => setErr(e.message));
@@ -24,7 +29,15 @@ export default function PublicStatus() {
       : "text-destructive";
 
   return (
-    <div className="max-w-3xl mx-auto p-6 space-y-6">
+    <div className="min-h-screen bg-muted/20">
+      <header className="sticky top-0 z-30 glass border-b">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5">
+          <Link to="/" className="flex items-center gap-2 font-bold"><span className="brand-mark size-8"><ShieldCheck /></span>Nirbhoy</Link>
+          {token ? <AccountMenu /> : <Link to="/login" className="text-sm font-medium text-emerald-600">Sign in</Link>}
+        </div>
+      </header>
+      <main className="mx-auto max-w-3xl space-y-6 p-5 sm:p-8">
+        <Link to={token ? "/dashboard" : "/"} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> {token ? "Back to workspace" : "Back to home"}</Link>
       <div>
         <h1 className="text-3xl font-bold tracking-tight">{data.name}</h1>
         <a
@@ -110,6 +123,7 @@ export default function PublicStatus() {
           </CardContent>
         </Card>
       )}
+      </main>
     </div>
   );
 }
