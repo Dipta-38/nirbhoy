@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 60 * 24 * 7
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
+    telegram_bot_username: str = ""
     gemini_api_key: str = ""
     internal_api_key: str = "dev-internal-key"
     check_timeout: int = 15

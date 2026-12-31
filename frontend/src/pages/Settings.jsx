@@ -11,6 +11,8 @@ export default function Settings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [connecting, setConnecting] = useState(false);
+  const [connectUrl, setConnectUrl] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -23,6 +25,27 @@ export default function Settings() {
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (!connectUrl) return;
+    let attempts = 0;
+    const timer = window.setInterval(async () => {
+      attempts += 1;
+      try {
+        const profile = await api.me();
+        if (profile.telegram_chat_id) {
+          setChatId(profile.telegram_chat_id);
+          setSaved(true);
+          setMessage("Telegram connected successfully.");
+          window.clearInterval(timer);
+        }
+      } catch {
+        // Keep polling until the connection link expires.
+      }
+      if (attempts >= 15) window.clearInterval(timer);
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [connectUrl]);
 
   async function save(event) {
     event.prevent.preventDefault();
@@ -52,6 +75,22 @@ export default function Settings() {
     } finally {
       setTesting(false);
     }
+
+    async function connectTelegram() {
+      setConnecting(true);
+      setError("");
+      setMessage("");
+      try {
+        const result = await api.telegramConnectLink();
+        setConnectUrl(result.url);
+        window.open(result.url, "_blank", "noopener,noreferrer");
+        setMessage("Telegram opened. Complete the connection by pressing Start.");
+      } catch (e) {
+        setError(e.message);
+      } finally {
+        setConnecting(false);
+      }
+    }
   }
 
   return (
@@ -70,8 +109,17 @@ export default function Settings() {
           ) : (
             <form onSubmit={save} className="space-y-4">
               <div className="rounded-lg border bg-muted/30 p-4 text-sm text-muted-foreground">
-                Start a chat with your configured bot, send it a message, then use the chat ID returned by Telegram. The server must also have <code>TELEGRAM_BOT_TOKEN</code> configured.
+                Connect in one click: Telegram verifies your chat and securely links it to your Nirbhoy account. The server must have <code>TELEGRAM_BOT_TOKEN</code> and <code>TELEGRAM_BOT_USERNAME</code> configured.
               </div>
+              <Button type="button" onClick={connectTelegram} disabled={connecting}>
+                {connecting ? <Loader2 className="animate-spin" /> : <Send />}
+                {connecting ? "Creating secure link…" : "Connect Telegram"}
+              </Button>
+              {connectUrl && (
+                <p className="text-sm text-muted-foreground">
+                  Telegram did not open? <a href={connectUrl} target="_blank" rel="noreferrer" className="font-medium text-emerald-600 hover:underline">Open the connection link</a>
+                </p>
+              )}
               <label className="grid gap-1.5 text-sm font-medium">
                 Telegram chat ID
                 <Input value={chatId} onChange={(e) => setChatId(e.target.value)} placeholder="e.g. 123456789" required />

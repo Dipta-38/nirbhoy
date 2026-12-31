@@ -22,6 +22,14 @@ def create_token(user_id: int) -> str:
     return jwt.encode({"sub": str(user_id), "exp": exp},
                       settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
+def create_telegram_link_token(user_id: int) -> str:
+    exp = datetime.now(timezone.utc) + timedelta(minutes=15)
+    return jwt.encode(
+        {"sub": str(user_id), "purpose": "telegram-connect", "exp": exp},
+        settings.jwt_secret,
+        algorithm=settings.jwt_algorithm,
+    )
+
 def get_current_user(token: str = Depends(oauth2_scheme),
                      db: Session = Depends(get_db)) -> User:
     cred_exc = HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid credentials")

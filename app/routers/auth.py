@@ -4,8 +4,15 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import User
 from app.schemas import UserCreate, UserOut, Token, TelegramSettings
-from app.security import hash_password, verify_password, create_token, get_current_user
+from app.security import (
+    hash_password,
+    verify_password,
+    create_token,
+    create_telegram_link_token,
+    get_current_user,
+)
 from app.alerts import send_telegram
+from app.config import settings
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
@@ -28,6 +35,20 @@ def login(form: OAuth2PasswordRequestForm = Depends(),
 @router.get("/me", response_model=UserOut)
 def me(current_user: User = Depends(get_current_user)):
     return current_user
+
+@router.post("/me/telegram/connect")
+def create_telegram_connect_link(current_user: User = Depends(get_current_user)):
+    username = settings.telegram_bot_username.strip().lstrip("@")
+    if not settings.telegram_bot_token or not username:
+        raise HTTPException(
+            503,
+            "Telegram bot is not configured on the server",
+        )
+    token = create_telegram_link_token(current_user.id)
+    return {
+        "url": f"https://t.me/{username}?start={token}",
+        "expires_in_minutes": 15,
+    }
 
 @router.put("/me/telegram", response_model=UserOut)
 def update_telegram_settings(body: TelegramSettings, db: Session = Depends(get_db),

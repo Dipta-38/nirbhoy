@@ -1,11 +1,30 @@
+import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import Base, engine
 from app.routers import auth, sites, internal, public
+from app.config import settings
 
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="Nirbhoy — Uptime & SSL Monitor", version="0.1.0")
+
+@app.on_event("startup")
+async def configure_telegram_webhook():
+    token = settings.telegram_bot_token.strip()
+    base_url = settings.app_base_url.strip().rstrip("/")
+    if not token or not base_url or "localhost" in base_url:
+        return
+    webhook_url = f"{base_url}/internal/telegram-webhook"
+    async with httpx.AsyncClient() as client:
+        try:
+            await client.post(
+                f"https://api.telegram.org/bot{token}/setWebhook",
+                json={"url": webhook_url},
+                timeout=10,
+            )
+        except httpx.HTTPError:
+            pass
 
 app.add_middleware(
     CORSMiddleware,

@@ -106,6 +106,9 @@ export const api = {
       body: JSON.stringify({ telegram_chat_id }),
     }),
 
+  telegramConnectLink: () =>
+    request("/api/v1/auth/me/telegram/connect", { method: "POST" }),
+
   testTelegram: () =>
     request("/api/v1/auth/me/telegram/test", { method: "POST" }),
 

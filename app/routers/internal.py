@@ -3,6 +3,7 @@ import logging
 from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 import httpx
+from jose import jwt, JWTError
 from sqlalchemy.orm import Session
 
 from app.database import get_db, SessionLocal
@@ -97,6 +98,44 @@ async def run_checks(x_internal_key: str | None = Header(None)):
 @router.post("/telegram-webhook")
 async def telegram_webhook(request: Request, db: Session = Depends(get_db)):
     data = await request.json()
+    message = data.get("message")
+    if message:
+        chat_id = str(message["chat"]["id"])
+        text = (message.get("text") or "").strip()
+        if text.startswith("/start"):
+            parts = text.split(maxsplit=1)
+            if len(parts) == 2:
+                try:
+                    payload = jwt.decode(
+                        parts[1],
+                        settings.jwt_secret,
+                        algorithms=[settings.jwt_algorithm],
+                    )
+                    if payload.get("purpose") != "telegram-connect":
+                        raise ValueError("Invalid Telegram connect token")
+                    user = db.get(User, int(payload["sub"]))
+                    if not user:
+                        raise ValueError("User not found")
+                    user.telegram_chat_id = chat_id
+                    db.commit()
+                    await send_telegram(
+                        "✅ Nirbhoy is connected. You'll receive site alerts here.",
+                        chat_id,
+                    )
+                    return {"ok": True}
+                except (JWTError, KeyError, ValueError, TypeError):
+                    await send_telegram(
+                        "This Telegram connection link is invalid or expired. "
+                        "Generate a new link from Nirbhoy.",
+                        chat_id,
+                    )
+                    return {"ok": True}
+            await send_telegram(
+                "Open the Telegram connection link from your Nirbhoy Alert Settings.",
+                chat_id,
+            )
+            return {"ok": True}
+
     cb = data.get("callback_query")
     if not cb:
         return {"ok": True}
