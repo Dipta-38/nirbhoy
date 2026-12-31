@@ -40,9 +40,12 @@ async def run_checks(x_internal_key: str | None = Header(None)):
             if not r:
                 continue
             score, grade = compute_health(r)
+            tls_days_left = r["tls_days_left"]
+            if not isinstance(tls_days_left, int):
+                tls_days_left = None
             chk = Check(
                 site_id=site.id, up=r["up"], status_code=r["status"],
-                response_ms=r["ms"], tls_days_left=r["tls_days_left"],
+                response_ms=r["ms"], tls_days_left=tls_days_left,
                 error=r["error"], health_grade=grade, health_score=score,
             )
             db.add(chk)
@@ -93,6 +96,14 @@ async def run_checks(x_internal_key: str | None = Header(None)):
         return {"checked": len(sites)}
     finally:
         db.close()
+
+@router.get("/telegram-status")
+def telegram_status():
+    if not settings.telegram_bot_token:
+        return {"configured": False, "reason": "TELEGRAM_BOT_TOKEN is missing"}
+    if not settings.app_base_url or "localhost" in settings.app_base_url:
+        return {"configured": True, "reason": "APP_BASE_URL is not a public HTTPS URL"}
+    return {"configured": True, "reason": "Telegram settings are present"}
 
 
 @router.post("/telegram-webhook")

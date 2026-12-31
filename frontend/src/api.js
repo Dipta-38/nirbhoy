@@ -112,6 +112,9 @@ export const api = {
   testTelegram: () =>
     request("/api/v1/auth/me/telegram/test", { method: "POST" }),
 
+  telegramStatus: () =>
+    request("/internal/telegram-status"),
+
   listSites: () => request("/api/v1/sites"),
 
   createSite: (payload) =>

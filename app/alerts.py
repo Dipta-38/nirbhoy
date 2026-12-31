@@ -1,4 +1,5 @@
 import httpx
+from html import escape
 from app.config import settings
 
 TELEGRAM_API = "https://api.telegram.org/bot{token}/{method}"
@@ -36,21 +37,21 @@ def down_markup(site_id: int) -> dict:
 async def alert_down(site_name: str, url: str, status: int | None,
                      error: str | None, ai_text: str | None,
                      site_id: int, chat_id: str | None = None):
-    lines = [f"🔴 <b>DOWN</b>: {site_name}", f"URL: {url}"]
+    lines = [f"🔴 <b>DOWN</b>: {escape(site_name)}", f"URL: {escape(url)}"]
     if status: lines.append(f"Status: {status}")
-    if error: lines.append(f"Error: {error}")
+    if error: lines.append(f"Error: {escape(error)}")
     if ai_text:
-        lines.append(f"\n🤖 <b>AI Analysis:</b>\n{ai_text}")
+        lines.append(f"\n🤖 <b>AI Analysis:</b>\n{escape(ai_text)}")
     await send_telegram("\n".join(lines), chat_id, down_markup(site_id))
 
 async def alert_recovery(site_name: str, url: str, downtime_min: int,
                          chat_id: str | None = None):
-    text = (f"🟢 <b>RECOVERED</b>: {site_name}\n"
-            f"URL: {url}\nDowntime: ~{downtime_min} min")
+    text = (f"🟢 <b>RECOVERED</b>: {escape(site_name)}\n"
+            f"URL: {escape(url)}\nDowntime: ~{downtime_min} min")
     await send_telegram(text, chat_id)
 
 async def alert_ssl_expiry(site_name: str, url: str, days: int,
                            chat_id: str | None = None):
-    text = (f"⚠️ <b>SSL Expiry Warning</b>: {site_name}\n"
-            f"URL: {url}\nExpires in {days} days")
+    text = (f"⚠️ <b>SSL Expiry Warning</b>: {escape(site_name)}\n"
+            f"URL: {escape(url)}\nExpires in {days} days")
     await send_telegram(text, chat_id)

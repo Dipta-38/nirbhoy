@@ -24,6 +24,11 @@ export default function Settings() {
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
+    api.telegramStatus()
+      .then((status) => {
+        if (!status.configured) setError(status.reason);
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {

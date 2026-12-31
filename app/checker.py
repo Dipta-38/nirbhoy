@@ -34,7 +34,7 @@ def _tls_days_left_sync(host: str):
         expires = expires.replace(tzinfo=timezone.utc)
         return (expires - datetime.now(timezone.utc)).days
     except ssl.SSLCertVerificationError:
-        return "invalid"
+        return None
     except Exception:
         return None
 

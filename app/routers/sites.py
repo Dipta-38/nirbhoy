@@ -28,18 +28,34 @@ async def create_site(body: SiteCreate, db: Session = Depends(get_db),
 
     async with httpx.AsyncClient() as client:
         result = await check_site(str(body.url), client)
+    tls_days_left = result["tls_days_left"]
+    if not isinstance(tls_days_left, int):
+        tls_days_left = None
     score, grade = compute_health(result)
     db.add(Check(
         site_id=s.id,
         up=result["up"],
         status_code=result["status"],
         response_ms=result["ms"],
-        tls_days_left=result["tls_days_left"],
+        tls_days_left=tls_days_left,
         error=result["error"],
         health_grade=grade,
         health_score=score,
     ))
     s.last_state = result["state"]
+    if result["state"] == "down":
+        try:
+            await alert_down(
+                s.name,
+                s.url,
+                result["status"],
+                result["error"],
+                None,
+                s.id,
+                user.telegram_chat_id,
+            )
+        except Exception:
+            logger.exception("Failed to send initial down alert for site %s", s.id)
     db.commit()
     db.refresh(s)
     return s
@@ -68,6 +84,9 @@ async def recheck_site(site_id: int, db: Session = Depends(get_db),
 
     async with httpx.AsyncClient() as client:
         result = await check_site(site.url, client)
+    tls_days_left = result["tls_days_left"]
+    if not isinstance(tls_days_left, int):
+        tls_days_left = None
     previous_state = site.last_state
     score, grade = compute_health(result)
     db.add(Check(
@@ -75,7 +94,7 @@ async def recheck_site(site_id: int, db: Session = Depends(get_db),
         up=result["up"],
         status_code=result["status"],
         response_ms=result["ms"],
-        tls_days_left=result["tls_days_left"],
+        tls_days_left=tls_days_left,
         error=result["error"],
         health_grade=grade,
         health_score=score,

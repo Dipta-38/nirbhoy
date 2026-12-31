@@ -19,13 +19,18 @@ async def configure_telegram_webhook():
     webhook_url = f"{base_url}/internal/telegram-webhook"
     async with httpx.AsyncClient() as client:
         try:
-            await client.post(
+            response = await client.post(
                 f"https://api.telegram.org/bot{token}/setWebhook",
                 json={"url": webhook_url},
                 timeout=10,
             )
+            if not response.is_success:
+                return
+            data = response.json()
+            if not data.get("ok"):
+                return
         except httpx.HTTPError:
-            pass
+            return
 
 app.add_middleware(
     CORSMiddleware,
