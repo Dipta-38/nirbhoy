@@ -1,20 +1,24 @@
 import asyncio
 from datetime import datetime, timezone, timedelta
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
+import httpx
 from sqlalchemy.orm import Session
+
 from app.database import get_db, SessionLocal
 from app.config import settings
 from app.models import Site, Check, Incident, User
-from app.checker import check_many
+from app.checker import check_many, check_site
 from app.health_score import compute_health
-from app.alerts import alert_down, alert_recovery, alert_ssl_expiry
+from app.alerts import alert_down, alert_recovery, alert_ssl_expiry, send_telegram, TELEGRAM_API
 from app.ai_explainer import explain_failure
 
 router = APIRouter(prefix="/internal", tags=["internal"])
 
+
 def _auth(key: str | None):
     if key != settings.internal_api_key:
         raise HTTPException(403, "Forbidden")
+
 
 @router.post("/run-checks")
 async def run_checks(x_internal_key: str | None = Header(None)):
@@ -47,10 +51,10 @@ async def run_checks(x_internal_key: str | None = Header(None)):
 
             # state transitions
             if prev != "down" and new == "down":
-                # open incident
                 inc = Incident(site_id=site.id,
                                reason=f"{r['status']} {r['error'] or ''}".strip())
-                db.add(inc); db.flush()
+                db.add(inc)
+                db.flush()
                 ai_text = await explain_failure(
                     site.url, r["status"], r["error"], r["ms"], r["tls_days_left"]
                 )
@@ -58,7 +62,6 @@ async def run_checks(x_internal_key: str | None = Header(None)):
                 await alert_down(site.name, site.url, r["status"],
                                  r["error"], ai_text, site.id, chat)
             elif prev == "down" and new != "down":
-                # close latest open incident
                 inc = (db.query(Incident)
                        .filter(Incident.site_id == site.id,
                                Incident.ended_at == None)
@@ -68,9 +71,8 @@ async def run_checks(x_internal_key: str | None = Header(None)):
                     mins = int((inc.ended_at - inc.started_at).total_seconds() / 60)
                     await alert_recovery(site.name, site.url, max(mins, 0), chat)
 
-            # SSL expiry warning (once per day-ish — simple check)
+            # SSL expiry warning
             if isinstance(r["tls_days_left"], int) and 0 < r["tls_days_left"] <= 7:
-                # TODO: dedup via incident table or cache; simple version sends each run
                 await alert_ssl_expiry(site.name, site.url, r["tls_days_left"], chat)
 
             site.last_state = new
@@ -79,3 +81,41 @@ async def run_checks(x_internal_key: str | None = Header(None)):
         return {"checked": len(sites)}
     finally:
         db.close()
+
+
+@router.post("/telegram-webhook")
+async def telegram_webhook(request: Request, db: Session = Depends(get_db)):
+    data = await request.json()
+    cb = data.get("callback_query")
+    if not cb:
+        return {"ok": True}
+    cb_id = cb["id"]
+    chat_id = cb["message"]["chat"]["id"]
+    action, site_id = cb["data"].split(":")
+    site = db.get(Site, int(site_id))
+    if not site:
+        await send_telegram("Site not found", str(chat_id))
+        return {"ok": True}
+
+    if action == "recheck":
+        async with httpx.AsyncClient() as c:
+            r = await check_site(site.url, c)
+        await send_telegram(
+            f"🔄 Recheck: {site.name}\nState: {r['state']}\n"
+            f"Status: {r['status']} | {r['ms']} ms", str(chat_id))
+    elif action == "report":
+        inc = (db.query(Incident).filter(Incident.site_id == site.id)
+               .order_by(Incident.started_at.desc()).first())
+        if inc:
+            text = (f"📋 <b>Incident Report</b> — {site.name}\n"
+                    f"Started: {inc.started_at}\nEnded: {inc.ended_at or 'Ongoing'}\n"
+                    f"Reason: {inc.reason}\n\n🤖 {inc.ai_explanation or 'No AI analysis'}")
+        else:
+            text = "No incidents recorded."
+        await send_telegram(text, str(chat_id))
+
+    async with httpx.AsyncClient() as c:
+        await c.post(TELEGRAM_API.format(token=settings.telegram_bot_token,
+                                         method="answerCallbackQuery"),
+                     json={"callback_query_id": cb_id})
+    return {"ok": True}
